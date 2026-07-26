@@ -157,7 +157,12 @@ public class Zip {
             //let fileName = UnsafeMutablePointer<CChar>(allocatingCapacity: fileNameSize)
             let fileName = UnsafeMutablePointer<CChar>.allocate(capacity: fileNameSize)
 
-            unzGetCurrentFileInfo64(zip, &fileInfo, fileName, UInt(fileNameSize), nil, 0, nil, 0)
+            // `uLong(...)`, not `UInt(...)`: minizip declares this parameter as
+            // zlib's `uLong`, which is `unsigned long` -- 64-bit on LP64 (Darwin,
+            // Linux) but 32-bit on LLP64 (Windows/MSVC), where `UInt` is 64-bit and
+            // therefore does not convert. Naming the zlib typealias is correct on
+            // every platform, and a no-op where `uLong` and `UInt` already agree.
+            unzGetCurrentFileInfo64(zip, &fileInfo, fileName, uLong(fileNameSize), nil, 0, nil, 0)
             fileName[Int(fileInfo.size_filename)] = 0
 
             var pathString = String(cString: fileName)
